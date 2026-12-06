@@ -9,6 +9,7 @@
     "directory": "./dist/web",
     "not_found_handling": "single-page-application"
   },
+  "previews": {},
   "routes": [
     {
       "pattern": "craft.lmk.one/*",

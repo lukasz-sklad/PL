@@ -207,17 +207,46 @@ export function App() {
   });
 
   const [theme, setTheme] = useState<ThemeMode>(() => {
-    const saved = localStorage.getItem('pl_craft_theme_v3');
-    if (saved === 'light' || saved === 'sepia' || saved === 'dark') {
-      return saved;
+    try {
+      const q = (new URLSearchParams(window.location.search).get('theme') || '').toLowerCase();
+      if (q === 'light' || q === 'jasny') return 'light';
+      if (q === 'sepia') return 'sepia';
+      if (q === 'dark' || q === 'ciemny') return 'dark';
+      const saved = localStorage.getItem('pl_craft_theme_v3');
+      if (saved === 'light' || saved === 'sepia' || saved === 'dark') {
+        return saved;
+      }
+    } catch {
+      // Ignore storage access errors in restricted browsing contexts
     }
     return 'dark';
   });
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('pl_craft_theme_v3', theme);
+    const bg = theme === 'light' ? '#f4f6f9' : theme === 'sepia' ? '#f3ead8' : '#151617';
+    document.documentElement.style.backgroundColor = bg;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', bg);
   }, [theme]);
+
+  const handleSelectTheme = useCallback((nextTheme: ThemeMode) => {
+    setTheme(nextTheme);
+    try {
+      localStorage.setItem('pl_craft_theme_v3', nextTheme);
+    } catch {
+      // Ignore storage access errors in restricted browsing contexts
+    }
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('theme')) {
+        url.searchParams.set('theme', nextTheme);
+        window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+      }
+    } catch {
+      // Ignore history API errors in restricted contexts
+    }
+  }, []);
 
   // Synchronize browser history (popstate / back & forward buttons)
   useEffect(() => {
@@ -259,7 +288,7 @@ export function App() {
         activeApp={activeApp}
         onSelectApp={handleSelectApp}
         theme={theme}
-        onSelectTheme={setTheme}
+        onSelectTheme={handleSelectTheme}
       />
       <main>
         <HeroWorkspace
