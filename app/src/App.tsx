@@ -228,12 +228,25 @@ export function App() {
     document.documentElement.style.backgroundColor = bg;
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', bg);
+  }, [theme]);
+
+  const handleSelectTheme = useCallback((nextTheme: ThemeMode) => {
+    setTheme(nextTheme);
     try {
-      localStorage.setItem('pl_craft_theme_v3', theme);
+      localStorage.setItem('pl_craft_theme_v3', nextTheme);
     } catch {
       // Ignore storage access errors in restricted browsing contexts
     }
-  }, [theme]);
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('theme')) {
+        url.searchParams.set('theme', nextTheme);
+        window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+      }
+    } catch {
+      // Ignore history API errors in restricted contexts
+    }
+  }, []);
 
   // Synchronize browser history (popstate / back & forward buttons)
   useEffect(() => {
@@ -275,7 +288,7 @@ export function App() {
         activeApp={activeApp}
         onSelectApp={handleSelectApp}
         theme={theme}
-        onSelectTheme={setTheme}
+        onSelectTheme={handleSelectTheme}
       />
       <main>
         <HeroWorkspace
