@@ -207,16 +207,32 @@ export function App() {
   });
 
   const [theme, setTheme] = useState<ThemeMode>(() => {
-    const saved = localStorage.getItem('pl_craft_theme_v3');
-    if (saved === 'light' || saved === 'sepia' || saved === 'dark') {
-      return saved;
+    try {
+      const q = (new URLSearchParams(window.location.search).get('theme') || '').toLowerCase();
+      if (q === 'light' || q === 'jasny') return 'light';
+      if (q === 'sepia') return 'sepia';
+      if (q === 'dark' || q === 'ciemny') return 'dark';
+      const saved = localStorage.getItem('pl_craft_theme_v3');
+      if (saved === 'light' || saved === 'sepia' || saved === 'dark') {
+        return saved;
+      }
+    } catch {
+      // Ignore storage access errors in restricted browsing contexts
     }
     return 'dark';
   });
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('pl_craft_theme_v3', theme);
+    const bg = theme === 'light' ? '#f4f6f9' : theme === 'sepia' ? '#f3ead8' : '#151617';
+    document.documentElement.style.backgroundColor = bg;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', bg);
+    try {
+      localStorage.setItem('pl_craft_theme_v3', theme);
+    } catch {
+      // Ignore storage access errors in restricted browsing contexts
+    }
   }, [theme]);
 
   // Synchronize browser history (popstate / back & forward buttons)
